@@ -179,7 +179,10 @@ function makeSample(){
    else if(h.view==='cal')v=r<(x.w>4?.34:.68)?(r<.07?1:2):0;
    else v=r<.8?2:r<.9||miss?1:0;
    miss=!v;if(v)(sample[i]??={})[h.id]=v;
-  }})}
+  }});
+ const set=(n,id,v)=>{if(habits.some(h=>h.id===id))(sample[SDAY-n]??={})[id]=v};
+ set(1,'read',1);set(1,'stretch',1);set(4,'train',2);set(7,'spend',2);
+ [[0,'Lovely run before work, cold but clear.\nStill to read and stretch tonight.\nNew month tomorrow, fresh page.'],[1,'Tired today, so I did the minimum. Still counts!'],[2,'Up early and got ahead of the week.'],[3,'Slow Monday. Soup, book, early night.'],[4,'Long run done. Legs feel it.'],[7,'No spend all day, packed lunch and everything.']].forEach(([n,t])=>{(sample[SDAY-n]??={})._n=t})}
 const isSample=()=>!started||preview;
 const data=()=>isSample()?sample:real;
 function limit(){if(isSample())return SDAY;const n=new Date();if(n.getFullYear()<Y)return -1;if(n.getFullYear()>Y)return N-1;return idx(n.getMonth(),n.getDate())}
@@ -189,18 +192,20 @@ const all=i=>habits.filter(h=>st(i,h)).length;
 
 /* ---- saving: kept on this device at once, then sent to Supabase ----
    Only what changed is sent, so ticks made on two devices never overwrite each other. */
-const BUILD='20261228-204727';
+const BUILD='20261228-205148';
 const CFG=window.JOURNAL,LS={get(k){try{return JSON.parse(localStorage.getItem('j27-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('j27-'+k,JSON.stringify(v))}catch{}}};
 const codeOf=t=>/(?:^|#)([\w-]{20,64})$/.exec(String(t).trim())?.[1]||'';
 const code=codeOf(location.hash)||LS.get('code')||'';
 if(LS.get('code')!==code){LS.set('docs',{});LS.set('todo',{});LS.set('code',code)}
 if(code&&!location.hash)history.replaceState(null,'','#'+code);
+/* demo: the journal opens on the sample year until someone taps the button to start for real */
+let demo=false;
 let docs=LS.get('docs')||{},todo=LS.get('todo')||{},edits=0,running=false,again=false,timer=0,lastL=null;
 const pid=i=>Y+'-'+String(D[i].m+1).padStart(2,'0')+'-'+String(D[i].d).padStart(2,'0');
 const merge=(a,b)=>{const o={...a,...b};for(const k in o)if(o[k]===null)delete o[k];return o};
 const rpc=async(f,b)=>{const r=await fetch(CFG.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({code,...b}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Object.assign(Error('save'),{status:r.status});const t=await r.text();return t?JSON.parse(t):null};
 function readCfg(c){if(Array.isArray(c?.habits)&&c.habits.length)habits=copy(c.habits).map(h=>({id:String(h.id),name:String(h.name||''),min:String(h.min||''),view:VIEWS[h.view]?h.view:'grid',goal:/^\d\d:\d\d$/.test(h.goal)?h.goal:'06:30'}))}
-function load(){real={};D.forEach((x,i)=>{const d=merge(docs[pid(i)]||{},todo[pid(i)]||{});if(Object.keys(d).length)real[i]=d});readCfg(merge(docs.config||{},todo.config||{}));makeSample()}
+function load(){real={};D.forEach((x,i)=>{const d=merge(docs[pid(i)]||{},todo[pid(i)]||{});if(Object.keys(d).length)real[i]=d});const c=merge(docs.config||{},todo.config||{});readCfg(c);if(!!c.demo!==demo){demo=!!c.demo;preview=demo;day=null}makeSample()}
 function put(id,patch,wait=0){todo[id]={...todo[id],...patch};edits++;LS.set('todo',todo);clearTimeout(timer);timer=setTimeout(sync,wait)}
 async function sync(){
  clearTimeout(timer);if(!code)return;if(running){again=true;return}
@@ -245,9 +250,9 @@ const INK='var(--ink)',GREEN='var(--green)',GOLD='var(--gold)',FAINT='#b9b2a0';
 /* ---- drawing ---- */
 function head(){
  const pre=started&&!preview&&limit()<0;
- $('note').textContent=(isSample()?'Sample pages, all made up. Nothing here is saved.':pre?'All ready. Page one is Friday 1 January.':'One square for every day.')+(msg?' '+msg:'');
+ $('note').textContent=(isSample()?'Sample pages, all made up. Ticks here aren’t saved.':pre?'All ready. Page one is Friday 1 January.':'One square for every day.')+(msg?' '+msg:'');
  $('mode').hidden=started&&!preview;$('peek').hidden=!started||preview;
- $('mode').textContent=started?'Back to my journal':'Start for real';
+ $('mode').textContent=demo?'Clear and start my 2027':'Back to my journal';
  $('mode').disabled=$('edit').disabled=!ready}
 function streaks(f,L){let best=0,r=0;for(let i=0;i<=L;i++){r=f(i)?r+1:0;best=Math.max(best,r)}let now=0,i=L;if(i>=0&&!f(i))i--;for(;i>=0&&f(i);i--)now++;return{best,now}}
 function tally(n){let d='';seed(5);for(let k=0;k<n;k++){const g=Math.floor(k/5)*32,q=k%5;d+=q===4?rough(g-2,20,g+24,5,.6):rough(g+2+q*6,3,g+1+q*6,23,.6)}return `<svg viewBox="0 0 60 26" aria-hidden="true">${path(d,GREEN,2,'fill="none" stroke-linecap="round"')}</svg>`}
@@ -344,7 +349,7 @@ $('save').onclick=()=>{
  habits=draft.map(h=>({...h,name:h.name.trim(),min:h.min.trim(),goal:h.goal||'06:30'}));$('dlg').close();makeSample();render();put('config',{habits:copy(habits)})};
 
 /* ---- events ---- */
-$('mode').onclick=()=>{preview=false;day=null;render()};
+$('mode').onclick=()=>{if(demo){demo=false;put('config',{demo:null})}preview=false;day=null;render();scrollTo(0,0)};
 $('peek').onclick=()=>{preview=true;msg='';day=null;render();scrollTo(0,0)};
 $('jot').addEventListener('input',e=>{const o=data()[day]??={},v=e.target.value;if(v)o._n=v;else delete o._n;if(!isSample())put(pid(day),{_n:v||null},800)});
 $('jot').addEventListener('blur',()=>{if(Object.keys(todo).length)sync()});
