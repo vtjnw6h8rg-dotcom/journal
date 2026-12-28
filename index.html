@@ -163,8 +163,8 @@ const VIEWS={grid:'Year grid',cal:'Monthly calendars',heat:'Weekly heatmap',line
 const copy=x=>JSON.parse(JSON.stringify(x));
 let habits=copy(DEF),real={},started=true,pop='',preview=false,ready=false,msg='',sel='all',day=null,draft=null,sample={};
 
-/* ---- sample year, up to 30 September ---- */
-const SDAY=idx(8,30);
+/* ---- sample year: filled in up to today, or to 28 December once 2027 has begun ---- */
+const NOW=new Date(),SDAY=NOW.getFullYear()<Y?idx(NOW.getMonth(),NOW.getDate()):idx(11,28);
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
 const hhmm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.round(n%60)).padStart(2,'0');
 function rnd(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296}
@@ -182,7 +182,7 @@ function makeSample(){
   }});
  const set=(n,id,v)=>{if(habits.some(h=>h.id===id))(sample[SDAY-n]??={})[id]=v};
  set(1,'read',1);set(1,'stretch',1);set(4,'train',2);set(7,'spend',2);
- [[0,'Lovely run before work, cold but clear.\nStill to read and stretch tonight.\nNew month tomorrow, fresh page.'],[1,'Tired today, so I did the minimum. Still counts!'],[2,'Up early and got ahead of the week.'],[3,'Slow Monday. Soup, book, early night.'],[4,'Long run done. Legs feel it.'],[7,'No spend all day, packed lunch and everything.']].forEach(([n,t])=>{(sample[SDAY-n]??={})._n=t})}
+ [[0,'Lovely run before work, cold but clear.\nStill to read and stretch tonight.\nNew year soon, fresh pages.'],[1,'Tired today, so I did the minimum. Still counts!'],[2,'Up early and got everything done before lunch.'],[3,'Slow day. Soup, book, early night.'],[4,'Long run done. Legs feel it.'],[7,'No spend all day, packed lunch and everything.']].forEach(([n,t])=>{(sample[SDAY-n]??={})._n=t})}
 const isSample=()=>!started||preview;
 const data=()=>isSample()?sample:real;
 function limit(){if(isSample())return SDAY;const n=new Date();if(n.getFullYear()<Y)return -1;if(n.getFullYear()>Y)return N-1;return idx(n.getMonth(),n.getDate())}
@@ -192,7 +192,7 @@ const all=i=>habits.filter(h=>st(i,h)).length;
 
 /* ---- saving: kept on this device at once, then sent to Supabase ----
    Only what changed is sent, so ticks made on two devices never overwrite each other. */
-const BUILD='20261228-205148';
+const BUILD='20261228-205449';
 const CFG=window.JOURNAL,LS={get(k){try{return JSON.parse(localStorage.getItem('j27-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('j27-'+k,JSON.stringify(v))}catch{}}};
 const codeOf=t=>/(?:^|#)([\w-]{20,64})$/.exec(String(t).trim())?.[1]||'';
 const code=codeOf(location.hash)||LS.get('code')||'';
