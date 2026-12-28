@@ -57,7 +57,7 @@ main{display:grid;gap:16px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 .nav h2{font-size:clamp(25px,6.7vw,34px)}
 .nav small{font-size:16px;color:var(--mute)}
 #bar{display:block;width:100%;height:20px;margin:14px 0 4px;overflow:visible}
-.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;font-size:18px}
+.sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;font-size:18px}
 .sum svg{height:26px;width:60px;vertical-align:middle;margin-left:10px;overflow:visible}
 .hab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1.2px solid var(--faint)}
 .hab .tick{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;text-align:left;border:0;padding:4px 0;min-height:54px;opacity:1}
@@ -182,7 +182,7 @@ function makeSample(){
   }});
  const set=(n,id,v)=>{if(habits.some(h=>h.id===id))(sample[SDAY-n]??={})[id]=v};
  set(1,'read',1);set(1,'stretch',1);set(4,'train',2);set(7,'spend',2);
- [[0,'Lovely run before work, cold but clear.\nStill to read and stretch tonight.\nNew year soon, fresh pages.'],[1,'Tired today, so I did the minimum. Still counts!'],[2,'Up early and got everything done before lunch.'],[3,'Slow day. Soup, book, early night.'],[4,'Long run done. Legs feel it.'],[7,'No spend all day, packed lunch and everything.']].forEach(([n,t])=>{(sample[SDAY-n]??={})._n=t})}
+ [[0,'Lovely run before work, cold but clear.\nStill a few to tick off tonight.\nNew year soon, fresh pages.'],[1,'Tired today, so I did the minimum. Still counts!'],[2,'Up early and got everything done before lunch.'],[3,'Slow day. Soup, book, early night.'],[4,'Long run done. Legs feel it.'],[7,'No spend all day, packed lunch and everything.']].forEach(([n,t])=>{(sample[SDAY-n]??={})._n=t})}
 const isSample=()=>!started||preview;
 const data=()=>isSample()?sample:real;
 function limit(){if(isSample())return SDAY;const n=new Date();if(n.getFullYear()<Y)return -1;if(n.getFullYear()>Y)return N-1;return idx(n.getMonth(),n.getDate())}
@@ -192,7 +192,7 @@ const all=i=>habits.filter(h=>st(i,h)).length;
 
 /* ---- saving: kept on this device at once, then sent to Supabase ----
    Only what changed is sent, so ticks made on two devices never overwrite each other. */
-const BUILD='20261228-205449';
+const BUILD='20261228-213025';
 const CFG=window.JOURNAL,LS={get(k){try{return JSON.parse(localStorage.getItem('j27-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('j27-'+k,JSON.stringify(v))}catch{}}};
 const codeOf=t=>/(?:^|#)([\w-]{20,64})$/.exec(String(t).trim())?.[1]||'';
 const code=codeOf(location.hash)||LS.get('code')||'';
@@ -255,7 +255,7 @@ function head(){
  $('mode').textContent=demo?'Clear and start my 2027':'Back to my journal';
  $('mode').disabled=$('edit').disabled=!ready}
 function streaks(f,L){let best=0,r=0;for(let i=0;i<=L;i++){r=f(i)?r+1:0;best=Math.max(best,r)}let now=0,i=L;if(i>=0&&!f(i))i--;for(;i>=0&&f(i);i--)now++;return{best,now}}
-function tally(n){let d='';seed(5);for(let k=0;k<n;k++){const g=Math.floor(k/5)*32,q=k%5;d+=q===4?rough(g-2,20,g+24,5,.6):rough(g+2+q*6,3,g+1+q*6,23,.6)}return `<svg viewBox="0 0 60 26" aria-hidden="true">${path(d,GREEN,2,'fill="none" stroke-linecap="round"')}</svg>`}
+function tally(n){let d='';seed(5);for(let k=0;k<n;k++){const g=Math.floor(k/5)*32,q=k%5;d+=q===4?rough(g-2,20,g+24,5,.6):rough(g+2+q*6,3,g+1+q*6,23,.6)}return `<svg viewBox="0 0 ${Math.max(30,Math.ceil(n/5)*32)} 26" style="width:${Math.max(30,Math.ceil(n/5)*32)}px" aria-hidden="true">${path(d,GREEN,2,'fill="none" stroke-linecap="round"')}</svg>`}
 function bar(){
  const W=$('bar').clientWidth;if(!W)return;const n=all(day)/habits.length;seed(3);
  $('bar').innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${n?path(hatch(1,1,W*n-2,18),'none',0,'fill="var(--gold)"'):''}${path(box(0,0,W,20,.8),INK,1.3)}</g>`}
@@ -335,7 +335,7 @@ const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(w!==lw){lw=w;
 /* ---- habit editor ---- */
 function rows(){
  $('rows').innerHTML=draft.map((h,k)=>`<fieldset data-k="${k}"><label>Habit<input id="n${k}" data-f="name" maxlength="50" value="${esc(h.name)}"></label><label>Bad-day minimum<input id="b${k}" data-f="min" maxlength="60" value="${esc(h.min)}"></label><label>Drawn as<select id="v${k}" data-f="view">${Object.entries(VIEWS).map(([a,b])=>`<option value="${a}" ${a===h.view?'selected':''}>${b}</option>`).join('')}</select></label>${h.view==='line'?`<label>Goal time<input type="time" id="g${k}" data-f="goal" value="${esc(h.goal||'06:30')}">Up to 30 minutes late counts as the minimum</label>`:''}<div class="row full"><button data-m="up" ${k?'':'disabled'}>Move up</button><button data-m="del" ${draft.length>1?'':'disabled'}>Remove</button></div></fieldset>`).join('');
- $('add').disabled=draft.length>=8}
+ $('add').disabled=draft.length>=12}
 $('ver').textContent='Version '+BUILD.replace(/^\d{4}(\d\d)(\d\d)-(\d\d)(\d\d).*/,(_,m,d,h,n)=>+d+' '+MON[m-1]+', '+h+':'+n);
 function openDlg(){$('err').textContent='';rows();$('dlg').showModal()}
 $('edit').onclick=()=>{draft=copy(habits);openDlg()};
